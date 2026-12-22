@@ -1,0 +1,26 @@
+[server]
+maxUploadSize = 100
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#22d3ee"
+backgroundColor = "#05090f"
+secondaryBackgroundColor = "#0d1524"
+textColor = "#e2e8f0"
+borderColor = "#1e2b41"
+baseRadius = "10px"
+codeFont = "JetBrains Mono, monospace"
+codeBackgroundColor = "#04101a"
+
+[theme.sidebar]
+backgroundColor = "#070d18"
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/JetBrainsMono.woff2"
+weight = "100 800"
+style = "normal"
