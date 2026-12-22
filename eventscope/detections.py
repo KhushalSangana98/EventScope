@@ -598,7 +598,7 @@ def suspicious_process(events, s):
             "Attackers use built-in Windows tools like this because they blend in with "
             "normal activity.",
             "Admin scripts, management agents and security testing can look the same.",
-            ["Read the full command below.", "Check the parent process and how the user logged on.",
+            ["Read the full command.", "Check the parent process and how the user logged on.",
              "Look for files, connections or accounts created right after it."],
             hit["events"], user, details=unique(hit["details"])[:10])
 
