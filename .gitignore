@@ -1,0 +1,13 @@
+# Never commit real logs: they contain usernames, hostnames and IPs.
+*.evtx
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+
+# Your own tuning and case files
+allowlist.json
+*_notes.json
+*_report.html
+*_findings.csv
+.streamlit/secrets.toml
