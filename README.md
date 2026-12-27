@@ -1,12 +1,28 @@
 # EventScope
 
-EventScope reads Windows event logs (`.evtx`) and turns them into a triage result: what looks like an attack, why, in what order, and what to do next. It is free, needs no API keys and makes no outside lookups.
+[![EventScope: find the attack in Windows logs](docs/eventscope.jpg)](https://eventscope.streamlit.app/)
 
-**[Try the live demo](https://eventscope.streamlit.app/)**: keep the built-in sample ticked and select **Run analysis**.
+**Drop in a Windows event log and see what looks like an attack, why, in what order, and what to do next.**
 
-![Verdict, risk score and attack stages for the built-in sample](docs/overview.png)
+EventScope is a free triage tool for `.evtx` files. It needs no API keys and makes no outside lookups.
 
-## Screenshots
+### [Try the live demo →](https://eventscope.streamlit.app/)
+
+Keep the built-in sample ticked and select **Run analysis**. Never upload company logs to a public copy of this app.
+
+[See it work](#see-it-work) · [Run it](#run-it) · [What it detects](#what-it-detects) · [Risk score](#risk-score) · [Limits](#limits)
+
+## What you get
+
+- **A verdict and risk score,** with the evidence behind each finding
+- **An attack timeline** that puts everything in order
+- **Decoded PowerShell,** so hidden commands are readable
+- **Sessions:** follow a Logon ID from logon to logoff and see everything that user did
+- **A process tree** of which program started which, from event 4688 or Sysmon 1
+- **MITRE ATT&CK mapping** of what was found
+- **Case notes and a report** that record your decision and reasoning
+
+## See it work
 
 | Findings with decoded PowerShell | Attack timeline |
 |---|---|
@@ -26,27 +42,42 @@ All screenshots use the built-in, made-up sample.
 
 Needs Python 3.10 or newer.
 
-```
+```bash
+git clone https://github.com/KhushalSangana98/EventScope.git
+cd EventScope
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Keep **Use the built-in sample** ticked and select **Run analysis** to see it work without a log file.
+These commands are for Windows. On Mac or Linux, use `source .venv/bin/activate` for the fourth line.
 
-## Get a log to analyze
+### Get a log to analyze
 
-In PowerShell opened as administrator, on your own PC:
+On your own PC, open PowerShell as administrator:
 
-```
+```powershell
 wevtutil epl Security $env:USERPROFILE\Desktop\Security.evtx
 wevtutil epl System $env:USERPROFILE\Desktop\System.evtx
 ```
 
-For real attack examples, see [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES). Never upload company logs to a public copy of this app.
+For real attack examples, see [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES).
 
 ## What it detects
+
+| Stage | Examples |
+|---|---|
+| **Getting in** | Brute force, password spraying, a successful logon after failures, RDP from the internet |
+| **Running code** | Suspicious processes, command lines and PowerShell scripts |
+| **Staying in** | New accounts, new admins, services, scheduled tasks, registry, startup folder and WMI persistence |
+| **Stealing credentials** | Kerberoasting, AS-REP roasting, DCSync, LSASS memory access |
+| **Moving and hiding** | Pass-the-hash, PsExec-style access, process injection, cleared logs, Defender turned off |
+
+<details>
+<summary><b>All 24 detections, with event IDs and ATT&CK techniques</b></summary>
+
+<br>
 
 | Detection | Event IDs | MITRE ATT&CK |
 |---|---|---|
@@ -75,25 +106,53 @@ For real attack examples, see [EVTX-ATTACK-SAMPLES](https://github.com/sboussead
 | Process injection | Sysmon 8 | T1055 |
 | Discovery commands in a short time | 4688, Sysmon 1 | T1082 |
 
+</details>
+
 The **ATT&CK map** tab shows every technique covered. IDs, names and tactics are tested against MITRE ATT&CK v20.1 (`eventscope/attack.json`). (c) The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.
 
-## Custom rules
+## Tune it to your environment
 
-Open **Tuning**, then **Custom rules**, to build, test, save, edit or switch off your own rules without code. Rules last until the page is refreshed, so use **Download rules** to keep them. Put the file next to `app.py` as `custom_rules.json` to load it automatically. If you publish that file, everyone using your app gets those rules.
+Both are under the **Tuning** tab, and neither needs code.
 
-## Investigate
+- **Custom rules:** build, test, save, edit or switch off your own rules. They last until the page is refreshed, so use **Download rules** to keep them. Put the file next to `app.py` as `custom_rules.json` to load it automatically. If you publish that file, everyone using your app gets those rules.
+- **Allowlist:** hide activity you know is safe. Every entry needs a reason, and hidden findings stay listed in the report. Put the file next to `app.py` as `allowlist.json` to load it automatically. `.gitignore` keeps it out of GitHub, because it shows what you do not monitor.
 
-- **Sessions:** follows a Logon ID from logon to logoff, so you can see everything one user did.
-- **Process tree:** shows which program started which, from event 4688 or Sysmon 1.
-- **Case notes:** record a decision and reasoning for each finding. They go into the report. Save the notes to continue later with the same log file.
-- **Allowlist (under Tuning):** hide activity you know is safe. Every entry needs a reason, and hidden findings stay listed in the report. Put the file next to `app.py` as `allowlist.json` to load it automatically. `.gitignore` keeps it out of GitHub, because it shows what you do not monitor.
+## Risk score
+
+The worst finding sets the band, and other kinds of finding add points within it.
+
+| Worst finding | Score |
+|---|---|
+| Critical | 80 to 100 |
+| High | 50 to 79 |
+| Medium | 25 to 49 |
+| Low | 5 to 19 |
+
+The score ranks cases for triage. It is not a probability.
 
 ## How it was tested
 
 - 278 attack logs from EVTX-ATTACK-SAMPLES, to check that rules fire.
 - Ordinary Windows logs from the test data of public projects (omerbenamram/evtx, python-evtx, plaso, Velocidex/evtx), to find false positives. This led to lower severity for Windows Setup accounts, domain and Entra joins, and computer account failures.
 
-## How it works
+Run the unit tests with `pip install pytest`, then `python -m pytest`.
+
+## Limits
+
+- Rules find known patterns only. "No attack pattern found" does not mean a machine is clean.
+- It does not detect every technique. DLL side-loading, named pipe abuse, DNS tunnelling and data theft are not covered.
+- Windows must have logged the events. Process creation (4688) and its command line are off by default.
+- Very large logs are limited to the newest 150,000 events per file.
+- An analyst should confirm every finding.
+
+## How it's built
+
+Python and Streamlit.
+
+<details>
+<summary><b>Project files</b></summary>
+
+<br>
 
 | File | Job |
 |---|---|
@@ -112,22 +171,12 @@ Open **Tuning**, then **Custom rules**, to build, test, save, edit or switch off
 | `eventscope/ui.py` | Console design: styles, gauge and cards |
 | `app.py` | Page layout |
 
-Run the tests with `pip install pytest`, then `python -m pytest`.
+</details>
 
-## Risk score
+## License
 
-The worst finding sets the band: critical 80 to 100, high 50 to 79, medium 25 to 49, low 5 to 19. Other kinds of finding add points within that band. It ranks cases for triage and is not a probability.
+Released under the [MIT License](LICENSE). The JetBrains Mono font in `static/` is under the SIL Open Font License.
 
-## Limits
+---
 
-- Rules find known patterns only. "No attack pattern found" does not mean a machine is clean.
-- It does not detect every technique. DLL side-loading, named pipe abuse, DNS tunnelling and data theft are not covered.
-- Windows must have logged the events. Process creation (4688) and its command line are off by default.
-- Very large logs are limited to the newest 150,000 events per file.
-- An analyst should confirm every finding.
-
-The JetBrains Mono font in `static/` is under the SIL Open Font License.
-
-Released under the [MIT License](LICENSE).
-
-Developed by Khushal Sangana
+Built by **Khushal Sangana**, SOC analyst. [Portfolio](https://khushalsangana98.github.io) · [LinkedIn](https://www.linkedin.com/in/khushalsangana/) · [PhishScope](https://github.com/KhushalSangana98/PhishScope) · [SixtySec](https://github.com/KhushalSangana98/SixtySec)
